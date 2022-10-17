@@ -234,3 +234,6 @@
 [submodule "base16-nvim"]
 	path = aspects/nvim/files/.config/nvim/pack/bundle/opt/base16-nvim
 	url = https://github.com/wincent/base16-nvim.git
+[submodule "aspects/dotfiles/files/.zsh/zsh-vim-inclusive-v"]
+	path = aspects/dotfiles/files/.zsh/zsh-vim-inclusive-v
+	url = https://github.com/sitdisch/zsh-vim-inclusive-v

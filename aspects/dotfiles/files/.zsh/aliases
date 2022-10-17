@@ -18,6 +18,8 @@ alias f='find . -name'
 alias g=git
 alias h=history
 alias j=jump
+alias clip=xclip -selection clipboard
+alias ls='ls --color=auto'
 alias l='ls -F'
 alias ll='ls -laF'
 alias lock='xautolock -locknow'
