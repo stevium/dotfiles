@@ -110,14 +110,10 @@ color() {
       fi
 
       if [ -n "$TMUX" ]; then
-        command tmux source-file "$HOME/.config/tmux/theme.conf"
-      fi
-
-      local CC=$(__extract color18 "$FILE")
-      if [ -n "$BG" -a -n "$CC" ]; then
-        if [ -n "$TMUX" ]; then
-          command tmux set -ga window-active-style "bg=#$BG"
-          command tmux set -ga window-style "bg=#$CC"
+        local CC=$(grep color18= "$FILE" | cut -d \" -f2 | sed -e 's#/##g')
+        if [ -n "$BG" -a -n "$CC" ]; then
+          #command tmux set -a window-active-style "bg=#$BG"
+          #command tmux set -a window-style "bg=#$CC"
           command tmux set -g pane-active-border-style "bg=#$CC"
           command tmux set -g pane-border-style "bg=#$CC"
         fi

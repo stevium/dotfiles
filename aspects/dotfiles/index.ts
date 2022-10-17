@@ -56,9 +56,9 @@ variables(({hostHandle, identity, platform, profile}) => {
 
     gitGpgSign: identity === 'wincent' && profile !== 'codespaces',
     gitHostSpecificInclude: `host/${hostHandle}`,
-    gitUserEmail: identity === 'wincent' ? 'greg@hurrell.net' : '',
-    gitUserName: identity === 'wincent' ? 'Greg Hurrell' : '',
-    gitHubUsername: identity === 'wincent' ? 'wincent' : '',
+    gitUserEmail: identity === 'wincent' ? 'greg@hurrell.net' : 'milos@mstevanovic.net',
+    gitUserName: identity === 'wincent' ? 'Greg Hurrell' : 'Milos Stevanovic',
+    gitHubUsername: identity === 'wincent' ? 'wincent' : 'stevium',
   };
 });
 
