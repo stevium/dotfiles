@@ -1,21 +1,4 @@
 #
-# Start profiling (uncomment when necessary)
-#
-# See: https://stackoverflow.com/a/4351664/2103996
-
-# Per-command profiling:
-
-# zmodload zsh/datetime
-# setopt promptsubst
-# PS4='+$EPOCHREALTIME %N:%i> '
-# exec 3>&2 2> startlog.$$
-# setopt xtrace prompt_subst
-
-# Per-function profiling:
-
-# zmodload zsh/zprof
-
-#
 # Global
 #
 
@@ -86,8 +69,9 @@ compinit -u
 # - Substring complete (ie. bar -> foobar).
 zstyle ':completion:*' matcher-list '' '+m:{[:lower:]}={[:upper:]}' '+m:{[:upper:]}={[:lower:]}' '+m:{_-}={-_}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
 
-# Colorize completions using default `ls` colors.
-zstyle ':completion:*' list-colors ''
+# zstyle ':completion:*' list-colors ''
+# zstyle ':completion:*' list-colors ''
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 
 # Allow completion of ..<Tab> to ../ and beyond.
 zstyle -e ':completion:*' special-dirs '[[ $PREFIX = (../)#(..) ]] && reply=(..)'
@@ -125,6 +109,80 @@ alias sudo='nocorrect sudo'
 autoload -U colors
 colors
 
+# http://zsh.sourceforge.net/Doc/Release/User-Contributions.html
+autoload -Uz vcs_info
+zstyle ':vcs_info:*' enable git hg
+zstyle ':vcs_info:*' check-for-changes true
+zstyle ':vcs_info:*' stagedstr "%F{green}●%f" # default 'S'
+zstyle ':vcs_info:*' unstagedstr "%F{red}●%f" # default 'U'
+zstyle ':vcs_info:*' use-simple true
+zstyle ':vcs_info:git+set-message:*' hooks git-untracked
+zstyle ':vcs_info:git*:*' formats '[%b%m%c%u] ' # default ' (%s)-[%b]%c%u-'
+zstyle ':vcs_info:git*:*' actionformats '[%b|%a%m%c%u] ' # default ' (%s)-[%b|%a]%c%u-'
+zstyle ':vcs_info:hg*:*' formats '[%m%b] '
+zstyle ':vcs_info:hg*:*' actionformats '[%b|%a%m] '
+zstyle ':vcs_info:hg*:*' branchformat '%b'
+zstyle ':vcs_info:hg*:*' get-bookmarks true
+zstyle ':vcs_info:hg*:*' get-revision true
+zstyle ':vcs_info:hg*:*' get-mq false
+zstyle ':vcs_info:hg*+gen-hg-bookmark-string:*' hooks hg-bookmarks
+zstyle ':vcs_info:hg*+set-message:*' hooks hg-message
+
+function +vi-hg-bookmarks() {
+  emulate -L zsh
+  if [[ -n "${hook_com[hg-active-bookmark]}" ]]; then
+    hook_com[hg-bookmark-string]="${(Mj:,:)@}"
+    ret=1
+  fi
+}
+
+function +vi-hg-message() {
+  emulate -L zsh
+
+  # Suppress hg branch display if we can display a bookmark instead.
+  if [[ -n "${hook_com[misc]}" ]]; then
+    hook_com[branch]=''
+  fi
+  return 0
+}
+
+function +vi-git-untracked() {
+  emulate -L zsh
+  if [[ -n $(git ls-files --exclude-standard --others 2> /dev/null) ]]; then
+    hook_com[unstaged]+="%F{blue}●%f"
+  fi
+}
+
+RPROMPT_BASE="\${vcs_info_msg_0_}%F{blue}%~%f"
+setopt PROMPT_SUBST
+
+# Anonymous function to avoid leaking variables.
+function () {
+  # Check for tmux by looking at $TERM, because $TMUX won't be propagated to any
+  # nested sudo shells but $TERM will.
+  local TMUXING=$([[ "$TERM" =~ "tmux" ]] && echo tmux)
+  if [ -n "$TMUXING" -a -n "$TMUX" ]; then
+    # In a a tmux session created in a non-root or root shell.
+    local LVL=$(($SHLVL - 1))
+  elif [ -n "$XAUTHORITY" ]; then
+    # Probably in X on Linux.
+    local LVL=$(($SHLVL - 2))
+  else
+    # Either in a root shell created inside a non-root tmux session,
+    # or not in a tmux session.
+    local LVL=$SHLVL
+  fi
+  local SUFFIX='%(!.%F{yellow}%n%f.)%(!.%F{yellow}.%F{red})'$(printf '\u276f%.0s' {1..$LVL})'%f'
+
+  export PS1="%F{green}${SSH_TTY:+%n@%m}%f%B${SSH_TTY:+:}%b%F{blue}%B%1~%b%F{yellow}%B%(1j.*.)%(?..!)%b%f %B${SUFFIX}%b "
+  if [[ -n "$TMUXING" ]]; then
+    # Outside tmux, ZLE_RPROMPT_INDENT ends up eating the space after PS1, and
+    # prompt still gets corrupted even if we add an extra space to compensate.
+    export ZLE_RPROMPT_INDENT=0
+  fi
+}
+
+export RPROMPT=$RPROMPT_BASE
 export SPROMPT="zsh: correct %F{red}'%R'%f to %F{red}'%r'%f [%B%Uy%u%bes, %B%Un%u%bo, %B%Ue%u%bdit, %B%Ua%u%bbort]? "
 
 #
@@ -171,11 +229,6 @@ autoload -U select-word-style
 select-word-style bash # only alphanumeric chars are considered WORDCHARS
 
 source ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
-
-# For speed:
-# https://github.com/zsh-users/zsh-autosuggestions#disabling-automatic-widget-re-binding
-ZSH_AUTOSUGGEST_MANUAL_REBIND=1
-
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=59'
 ZSH_AUTOSUGGEST_STRATEGY=(match_prev_cmd completion)
 
@@ -192,14 +245,24 @@ source ~/.zsh/zsh-history-substring-search/zsh-history-substring-search.zsh
 # https://superuser.com/a/1494647/322531
 HISTORY_SUBSTRING_SEARCH_ENSURE_UNIQUE=1
 
+# Uncomment this to get syntax highlighting:
 # NOTE: must come after select-word-style.
-source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+# source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 #
 # Bindings
 #
 
-bindkey -e # emacs bindings, set to -v for vi bindings
+bindkey -v # vi bindings, set to -e for emacs bindings
+
+# Yank to the system clipboard
+function vi-yank-xclip {
+   zle vi-yank
+   echo "$CUTBUFFER" | pbcopy -i
+}
+
+zle -N vi-yank-xclip
+bindkey -M vicmd 'y' vi-yank-xclip
 
 # Use "cbt" capability ("back_tab", as per `man terminfo`), if we have it:
 if tput cbt &> /dev/null; then
@@ -246,6 +309,12 @@ bindkey "^[[1;3D" backward-word # For macOS.
 bindkey "^[[1;5C" forward-word # For Arch.
 bindkey "^[[1;5D" backward-word # For Arch.
 
+bindkey "[D" backward-word
+bindkey "[C" forward-word
+bindkey "^a" beginning-of-line
+bindkey "^e" end-of-line
+bindkey -M vicmd 'G' end-of-buffer-or-history
+
 #
 # Other prerequisites before we set up `$PATH`.
 #
@@ -283,85 +352,57 @@ autoload -U add-zsh-hook
 
 function -set-tab-and-window-title() {
   emulate -L zsh
-  local TITLE="${1:gs/$/\\$}"
-  print -Pn "\e]0;$TITLE:q\a"
+  local CMD="${1:gs/$/\\$}"
+  print -Pn "\e]0;$CMD:q\a"
 }
 
 # $HISTCMD (the current history event number) is shared across all shells
 # (due to SHARE_HISTORY). Maintain this local variable to count the number of
 # commands run in this specific shell.
-__WINCENT[HISTCMD_LOCAL]=0
-
-function -forkless-basename() {
-  emulate -L zsh
-  echo "${PWD##*/}"
-}
-
-# Show first distinctive word of command (for use in tab titles).
-function -title-command() {
-  emulate -L zsh
-  setopt EXTENDED_GLOB
-
-  # Mostly stolen from:
-  #
-  #   https://github.com/robbyrussell/oh-my-zsh/blob/master/lib/termsupport.zsh
-  #
-  # Via `man zshall`, $2, passed into a preexec function:
-  #
-  #     the second argument is a single-line, size-limited version of the
-  #     command (with things like function bodies elided)
-  #
-  # - Due to EXTENDED_GLOB, $2 will be expanded as follows.
-  # - `[(wr)...]` is for array manipulation ([w]ord split, and [r]emove).
-  # - `^` exclude patterns.
-  # - `*=*` will remove env vars (eg. `foo=bar`, anything containing an "=").
-  # - `mosh`/`ssh`/`sudo` get removed too.
-  # - `-*` removes anything starting with a hyphen.
-  # - `:gs/%/%%` ensures that any "%" (rare) gets escaped as "%%".
-  echo "${1[(wr)^(*=*|mosh|ssh|sudo|-*)]:gs/%/%%}"
-}
+HISTCMD_LOCAL=0
 
 # Executed before displaying prompt.
-function -update-title-precmd() {
+function -update-window-title-precmd() {
   emulate -L zsh
-  setopt EXTENDED_GLOB
-  setopt KSH_GLOB
-  if [[ __WINCENT[HISTCMD_LOCAL] -eq 0 ]]; then
+  if [[ HISTCMD_LOCAL -eq 0 ]]; then
     # About to display prompt for the first time; nothing interesting to show in
     # the history. Show $PWD.
-    -set-tab-and-window-title "$(-forkless-basename)"
+    -set-tab-and-window-title "$(basename $PWD)"
   else
-    local LAST=$(fc -l -1)
-    LAST="${LAST## #}" # Trim leading whitespace.
-    LAST="${LAST##*([^[:space:]])}" # Remove first word (history number).
-    LAST="${LAST## #}" # Trim leading whitespace.
+    local LAST=$(history | tail -1 | awk '{print $2}')
     if [ -n "$TMUX" ]; then
       # Inside tmux, just show the last command: tmux will prefix it with the
       # session name (for context).
-      -set-tab-and-window-title "$(-title-command "$LAST")"
+      -set-tab-and-window-title "$LAST"
     else
       # Outside tmux, show $PWD (for context) followed by the last command.
-      -set-tab-and-window-title "$(-forkless-basename) • $(-title-command "$LAST")"
+      -set-tab-and-window-title "$(basename $PWD) > $LAST"
     fi
   fi
 }
-add-zsh-hook precmd -update-title-precmd
+add-zsh-hook precmd -update-window-title-precmd
 
 # Executed before executing a command: $2 is one-line (truncated) version of
 # the command.
-function -update-title-preexec() {
+function -update-window-title-preexec() {
   emulate -L zsh
-  __WINCENT[HISTCMD_LOCAL]=$((++__WINCENT[HISTCMD_LOCAL]))
+  setopt EXTENDED_GLOB
+  HISTCMD_LOCAL=$((++HISTCMD_LOCAL))
+
+  # Skip ENV=settings, sudo, ssh; show first distinctive word of command;
+  # mostly stolen from:
+  #   https://github.com/robbyrussell/oh-my-zsh/blob/master/lib/termsupport.zsh
+  local TRIMMED="${2[(wr)^(*=*|mosh|ssh|sudo)]}"
   if [ -n "$TMUX" ]; then
     # Inside tmux, show the running command: tmux will prefix it with the
     # session name (for context).
-    -set-tab-and-window-title "$(-title-command "$2")"
+    -set-tab-and-window-title "$TRIMMED"
   else
     # Outside tmux, show $PWD (for context) followed by the running command.
-    -set-tab-and-window-title "$(-forkless-basename) • $(-title-command "$2")"
+    -set-tab-and-window-title "$(basename $PWD) > $TRIMMED"
   fi
 }
-add-zsh-hook preexec -update-title-preexec
+add-zsh-hook preexec -update-window-title-preexec
 
 typeset -F SECONDS
 function -record-start-time() {
@@ -370,154 +411,7 @@ function -record-start-time() {
 }
 add-zsh-hook preexec -record-start-time
 
-function -update-ps1() {
-  # Check for tmux by looking at $TERM, because $TMUX won't be propagated to any
-  # nested sudo shells but $TERM will.
-  local TMUXING=$([[ "$TERM" =~ "tmux" ]] && echo tmux)
-  if [ -n "$TMUXING" -a -n "$TMUX" ]; then
-    # In a tmux session created in a non-root or root shell.
-    local LVL=$(($SHLVL - 1))
-  elif [ -n "$XAUTHORITY" ]; then
-    # Probably in X on Linux.
-    local LVL=$(($SHLVL - 2))
-  else
-    # Either in a root shell created inside a non-root tmux session,
-    # or not in a tmux session.
-    local LVL=$SHLVL
-  fi
-
-  # %F{green}, %F{blue}, %F{yellow} = change foreground color
-  # %f = turn off foreground color
-  # %n = $USER
-  # %m = hostname up to first "."
-  # %B = bold on, %b = bold off
-  # %1~ = show 1 trailing component of working directory, or "~" if is is $HOME
-  # %(1j.*.) = "*" if the number of jobs is at least 1
-  # %(?..!) = "!" if the exit status of the last command was not 0
-  # %(!.%F{yellow}%n%f.) = if root (!) show yellow $USER, otherwise nothing.
-  # $(!.%F{yellow}.%F{red})$(printf ...) = show one ❯ per $LVL (red for root, otherwise yellow)
-  if [ -n "$GIT_COMMITTER_DATE" -a -n "$GIT_AUTHOR_DATE" -a -n "$TW" ]; then
-    # Show last `tw` or `tick` step.
-    export PS1="%F{green}${SSH_TTY:+%n@%m}%f%B${SSH_TTY:+:}%b%F{blue}%B%1~%b%F{yellow}%B(${TW})%(1j.*.)%(?..!)%b%f %B%(!.%F{yellow}%n%f.)%(!.%F{yellow}.%F{red})$(printf '\u276f%.0s' {1..$LVL})%f%b "
-  else
-    export PS1="%F{green}${SSH_TTY:+%n@%m}%f%B${SSH_TTY:+:}%b%F{blue}%B%1~%b%F{yellow}%B%(1j.*.)%(?..!)%b%f %B%(!.%F{yellow}%n%f.)%(!.%F{yellow}.%F{red})$(printf '\u276f%.0s' {1..$LVL})%f%b "
-  fi
-  if [[ -n "$TMUXING" ]]; then
-    # Outside tmux, ZLE_RPROMPT_INDENT ends up eating the space after PS1, and
-    # prompt still gets corrupted even if we add an extra space to compensate.
-    export ZLE_RPROMPT_INDENT=0
-  fi
-}
-add-zsh-hook precmd -update-ps1
-
-if [ -f "$HOME/.zsh/zsh-async/async.zsh" ]; then
-  # http://zsh.sourceforge.net/Doc/Release/User-Contributions.html
-  autoload -Uz vcs_info
-
-  () {
-    zstyle ':vcs_info:*' enable git hg
-    zstyle ':vcs_info:*' check-for-changes true
-    zstyle ':vcs_info:*' stagedstr "%F{green}●%f" # default 'S'
-    zstyle ':vcs_info:*' unstagedstr "%F{red}●%f" # default 'U'
-    zstyle ':vcs_info:*' use-simple true
-    zstyle ':vcs_info:git+set-message:*' hooks git-untracked
-    zstyle ':vcs_info:git*:*' formats '[%b%m%c%u] ' # default ' (%s)-[%b]%c%u-'
-    zstyle ':vcs_info:git*:*' actionformats '[%b|%a%m%c%u] ' # default ' (%s)-[%b|%a]%c%u-'
-    zstyle ':vcs_info:hg*:*' formats '[%m%b] '
-    zstyle ':vcs_info:hg*:*' actionformats '[%b|%a%m] '
-    zstyle ':vcs_info:hg*:*' branchformat '%b'
-    zstyle ':vcs_info:hg*:*' get-bookmarks true
-    zstyle ':vcs_info:hg*:*' get-revision true
-    zstyle ':vcs_info:hg*:*' get-mq false
-    zstyle ':vcs_info:hg*+gen-hg-bookmark-string:*' hooks hg-bookmarks
-    zstyle ':vcs_info:hg*+set-message:*' hooks hg-message
-
-    function +vi-hg-bookmarks() {
-      emulate -L zsh
-      if [[ -n "${hook_com[hg-active-bookmark]}" ]]; then
-        hook_com[hg-bookmark-string]="${(Mj:,:)@}"
-        ret=1
-      fi
-    }
-
-    function +vi-hg-message() {
-      emulate -L zsh
-
-      # Suppress hg branch display if we can display a bookmark instead.
-      if [[ -n "${hook_com[misc]}" ]]; then
-        hook_com[branch]=''
-      fi
-      return 0
-    }
-
-    function +vi-git-untracked() {
-      emulate -L zsh
-      if [[ -n $(git ls-files --exclude-standard --others 2> /dev/null) ]]; then
-        hook_com[unstaged]+="%F{blue}●%f"
-      fi
-    }
-  }
-
-  source $HOME/.zsh/zsh-async/async.zsh
-
-  -start-async-vcs-info-worker() {
-    async_start_worker vcs_info
-    async_register_callback vcs_info -async-vcs-info-worker-done
-  }
-
-  -get-vcs-info-in-worker() {
-    # -q stops chpwd hook from being called:
-    cd -q $1
-    vcs_info
-    print ${vcs_info_msg_0_}
-  }
-
-  -async-vcs-info-worker-done() {
-    local job=$1
-    local return_code=$2
-    local stdout=$3
-    local more=$6
-    if [[ $job == '[async]' ]]; then
-      if [[ $return_code -eq 1 ]]; then
-        # Corrupt worker output.
-        return
-      elif [[ $return_code -eq 2 || $return_code -eq 3 || $return_code -eq 130 ]]; then
-        # 2 = ZLE watcher detected an error on the worker fd.
-        # 3 = Response from async_job when worker is missing.
-        # 130 = Async worker crashed, this should not happen but it can mean the
-        # file descriptor has become corrupt.
-        #
-        # Restart worker.
-        async_stop_worker vcs_info
-        -start-async-vcs-info-worker
-        return
-      fi
-    fi
-    vcs_info_msg_0_=$stdout
-    (( $more )) || zle reset-prompt
-  }
-
-  -clear-vcs-info-on-chpwd() {
-    vcs_info_msg_0_=
-  }
-
-  -trigger-vcs-info-run-in-worker() {
-    async_flush_jobs vcs_info
-    async_job vcs_info -get-vcs-info-in-worker $PWD
-  }
-
-  async_init
-  -start-async-vcs-info-worker
-  add-zsh-hook precmd -trigger-vcs-info-run-in-worker
-  add-zsh-hook chpwd -clear-vcs-info-on-chpwd
-
-  RPROMPT_BASE="\${vcs_info_msg_0_}%F{blue}%~%f"
-  setopt PROMPT_SUBST
-else
-  RPROMPT_BASE="%F{blue}%~%f"
-fi
-
-function -update-rprompt() {
+function -report-start-time() {
   emulate -L zsh
   if [ $ZSH_START_TIME ]; then
     local DELTA=$(($SECONDS - $ZSH_START_TIME))
@@ -543,7 +437,7 @@ function -update-rprompt() {
     export RPROMPT="$RPROMPT_BASE"
   fi
 }
-add-zsh-hook precmd -update-rprompt
+add-zsh-hook precmd -report-start-time
 
 add-zsh-hook precmd bounce
 
@@ -556,6 +450,32 @@ function -auto-ls-after-cd() {
   fi
 }
 add-zsh-hook chpwd -auto-ls-after-cd
+
+# Remember each command we run.
+function -record-command() {
+  __WINCENT[LAST_COMMAND]="$2"
+}
+add-zsh-hook preexec -record-command
+
+# Update vcs_info (slow) after any command that probably changed it.
+function -maybe-show-vcs-info() {
+  local LAST="$__WINCENT[LAST_COMMAND]"
+
+  # In case user just hit enter, overwrite LAST_COMMAND, because preexec
+  # won't run and it will otherwise linger.
+  __WINCENT[LAST_COMMAND]="<unset>"
+
+  # Check first word; via:
+  # http://tim.vanwerkhoven.org/post/2012/10/28/ZSH/Bash-string-manipulation
+  case "$LAST[(w)1]" in
+    cd|cp|git|rm|touch|mv)
+      vcs_info
+      ;;
+    *)
+      ;;
+  esac
+}
+add-zsh-hook precmd -maybe-show-vcs-info
 
 # adds `cdr` command for navigating to recent directories
 autoload -Uz chpwd_recent_dirs cdr add-zsh-hook
@@ -587,23 +507,6 @@ if [ -e /etc/motd ]; then
   fi
 fi
 
-#
-# End profiling (uncomment when necessary)
-#
-
-# Per-command profiling:
-
-# unsetopt xtrace
-# exec 2>&3 3>&-
-
-# Per-function profiling:
-
-# zprof
-
-# zstyle ':completion:*' list-colors ''
-# zstyle ':completion:*' list-colors ''
-zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-bindkey -v # vi bindings, set to -e for emacs bindings
 # Based on: https://github.com/numbofathma/phaser-typescript-webpack
 function x11-clip-wrap-widgets() {
     # NB: Assume we are the first wrapper and that we only wrap native widgets
@@ -617,13 +520,13 @@ function x11-clip-wrap-widgets() {
             eval "
             function _x11-clip-wrapped-$widget() {
                 zle .$widget
-                xclip -in -selection clipboard <<<\$CUTBUFFER
+                clip -in -selection clipboard <<<\$CUTBUFFER
             }
             "
         else
             eval "
             function _x11-clip-wrapped-$widget() {
-                CUTBUFFER=\$(xclip -out -selection clipboard)
+                CUTBUFFER=\$(clip -out -selection clipboard)
                 zle .$widget
             }
             "
@@ -641,5 +544,10 @@ local paste_widgets=(
 )
 
 # NB: can atm. only wrap native widgets
-x11-clip-wrap-widgets copy $copy_widgets
-x11-clip-wrap-widgets paste  $paste_widgets
+# x11-clip-wrap-widgets copy $copy_widgets
+# x11-clip-wrap-widgets paste  $paste_widgets
+
+# if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] && [[ ! "$TERM" =~ tmux ]] && [ -z "$TMUX" ]; then
+if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ "$RUN_TMUX" = 1 ]] && [[ ! "$TERM" =~ tmux ]] && [ -z "$TMUX" ]; then
+  exec tmux
+fi

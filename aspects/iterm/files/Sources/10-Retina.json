@@ -1,10 +1,36 @@
 {
   "Profiles": [
     {
-      "Name": "Wincent",
+      "Name": "Stevium",
       "Guid": "C9389479-10A0-4D67-BCDF-80BA2CA3A3D6",
       "Dynamic Profile Parent Name": "Base",
-      "Normal Font": "SourceCodePro-Regular 13"
-    }
+      "Normal Font": "SourceCodePro-Regular 13",
+      "Has Hotkey": true,
+      "HotKey Modifier Flags": 0,
+      "HotKey Modifier Activation": 3,
+      "HotKey Window Dock Click Action": 0,
+      "HotKey Window Reopens On Activation": false,
+      "HotKey Activated By Modifier": true,
+      "HotKey Window Floats": true,
+      "HotKey Key Code": 0,
+      "Window Type": 2,
+      "HotKey Alternate Shortcuts": [
+      ],
+      "HotKey Window Animates": true,
+      "HotKey Window AutoHides": true,
+      "HotKey Characters Ignoring Modifiers": "",
+      "HotKey Characters": "",
+      "Hotkey": "⌘⌘",
+      "HotKey Window Type": {
+        "Width": "100%",
+        "Height": "50%",
+        "Position": "Top"
+      },
+      "Custom Command": "Yes",
+      "Command": "zsh -ic tmux",
+      "Only The Default BG Color Uses Transparency" : false,
+      "Option Key Sends" : 2,
+      "Transparency" : 0.1
+   }
   ]
 }

@@ -19,6 +19,7 @@ alias g=git
 alias h=history
 alias j=jump
 alias clip=xclip -selection clipboard
+alias ranger='TERM=screen-256color ranger'
 alias ls='ls --color=auto'
 alias l='ls -F'
 alias ll='ls -laF'
@@ -32,6 +33,7 @@ alias s=ssh
 alias sudo='sudo '
 alias t=tmux
 alias v=vim
+alias emacs='emacsclient -t -a ""'
 
 if command -v nvim &> /dev/null; then
   alias vim=nvim # Use `\vim` or `command vim` to get the real vim.
@@ -74,3 +76,21 @@ alias -g R=";clear;test -n "$TMUX" && tmux clear-history;"
 
 # Mnemonic: "[W]c"
 alias -g W="|wc -l"
+
+alias iterm="open -a iTerm $*"
+alias zsh256="TERM=screen-256color /bin/zsh"
+
+
+# Kubectl
+#source <(kubectl completion bash)
+#complete -F __start_kubectl k
+alias kge="kubectl get events --sort-by='.metadata.creationTimestamp'"
+alias kgew="kubectl get events --sort-by='.metadata.creationTimestamp' -w"
+alias kgn="kubectl get nodes"
+alias kl="kubectl logs -f --timestamps"
+alias trnl="tr -s '⤶' '\n'"
+alias grepc="grep -E --color"
+alias files="xdg-open"
+ 
+#source ~/complete_alias.sh
+#complete -F _complete_alias kl

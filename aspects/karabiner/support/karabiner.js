@@ -364,132 +364,155 @@ const DEFAULT_PROFILE = applyExemptions({
         ],
       },
       {
-        description:
-          'Disable Karabiner-Elements with Fn+Control+Option+Command+Z',
-        manipulators: [{
-          type: 'basic',
-          from: {
-            key_code: 'z',
-            modifiers: {
-              mandatory: ['fn', 'left_control', 'left_command', 'left_option'],
-            },
-          },
-          to: [{
-            shell_command: 'open ~/bin/karabiner-kill.command',
-          }],
-        }],
-      },
-      {
-        description:
-          'Change Caps Lock to Control when used as modifier, Backspace when used alone',
-        manipulators: [{
-          from: {
-            key_code: 'caps_lock',
-            modifiers: {
-              optional: ['any'],
-            },
-          },
-          to: [{
-            key_code: 'left_control',
-            lazy: true,
-          }],
-          to_if_alone: [{
-            key_code: 'delete_or_backspace',
-          }],
-          to_if_held_down: [{
-            key_code: 'delete_or_backspace',
-          }],
-          type: 'basic',
-        }],
-      },
-      {
-        description:
-          'Change Return to Control when used as modifier, Return when used alone',
-        manipulators: [{
-          from: {
-            key_code: 'return_or_enter',
-            modifiers: {
-              optional: ['any'],
-            },
-          },
-          to: [{
-            key_code: 'right_control',
-            lazy: true,
-          }],
-          to_if_alone: [{
-            key_code: 'return_or_enter',
-          }],
-          to_if_held_down: [{
-            key_code: 'return_or_enter',
-          }],
-          type: 'basic',
-        }],
-      },
-      {
-        description: 'Change Control+I to F6 in Vim',
-        manipulators: [{
-          conditions: [{
-            bundle_identifiers: [
-              // Note: See ~/.config/kitty/kitty.conf for why this isn't
-              // needed in Kitty.
-              bundleIdentifier('com.apple.Terminal'),
-              bundleIdentifier('com.googlecode.iterm2'),
+        description: 'Remap Command+Option+V in Screen Sharing',
+        manipulators: [
+          {
+            conditions: [
+              {
+                bundle_identifiers: [
+                  '^com\\.apple\\.ScreenSharing$'
+                ],
+                type: 'frontmost_application_if'
+              }
             ],
-            type: 'frontmost_application_if',
-          }],
-          from: {
-            key_code: 'l',
-            modifiers: {
-              mandatory: ['control'],
-              optional: ['any'],
+            from: {
+              key_code: 'v',
+              modifiers: {
+                mandatory: [
+                  'command',
+                  'option'
+                ],
+                optional: [
+                  'any'
+                ]
+              }
             },
-          },
-          to: [{
-            key_code: 'f6',
-            modifiers: ['fn'],
-          }],
-          type: 'basic',
-        }],
+            to: [
+              {
+                key_code: 'w',
+                modifiers: [
+                  'command',
+                  'option'
+                ]
+              }
+            ],
+            type: 'basic'
+          }
+        ]
       },
       {
-        description: 'Left and Right Shift together toggle Caps Lock',
-        manipulators: [{
-          from: {
-            modifiers: {
-              optional: ['any'],
+        description: 'Map Control + Right Arrow to Control + Shift + Option + Right Arrow',
+        manipulators: [
+          {
+            type: 'basic',
+            conditions: [
+              {
+                bundle_identifiers: [
+                  '^com\\.apple\\.ScreenSharing$'
+                ],
+                type: 'frontmost_application_if'
+              }
+            ],
+            from: {
+              key_code: 'right_arrow',
+              modifiers: {
+                mandatory: ['control','command']
+              }
             },
-            simultaneous: [{
-              key_code: 'left_shift',
-            }, {
-              key_code: 'right_shift',
-            }],
-          },
-          to: [{
-            key_code: 'caps_lock',
-          }],
-          type: 'basic',
-        }],
+            to: [
+              {
+                key_code: 'right_arrow',
+                modifiers: ['command', 'shift', 'option']
+              }
+            ]
+          }
+        ]
       },
       {
-        description: 'Equals plus delete together to forward delete',
-        manipulators: [{
-          from: {
-            modifiers: {
-              optional: ['any'],
+        description: 'Map Control + Left Arrow to Control + Shift + Option + Left Arrow',
+        manipulators: [
+          {
+            type: 'basic',
+            conditions: [
+              {
+                bundle_identifiers: [
+                  '^com\\.apple\\.ScreenSharing$'
+                ],
+                type: 'frontmost_application_if'
+              }
+            ],
+            from: {
+              key_code: 'left_arrow',
+              modifiers: {
+                mandatory: ['control','command']
+              }
             },
-            simultaneous: [{
-              key_code: 'equal_sign',
-            }, {
-              key_code: 'delete_or_backspace',
-            }],
-          },
-          to: [{
-            key_code: 'delete_forward',
-          }],
-          type: 'basic',
-        }],
+            to: [
+              {
+                key_code: 'left_arrow',
+                modifiers: ['command', 'shift', 'option']
+              }
+            ]
+          }
+        ]
       },
-    ],
+      {
+        description: 'Map Control + Up Arrow to Control + Shift + Option + Up Arrow',
+        manipulators: [
+          {
+            type: 'basic',
+            conditions: [
+              {
+                bundle_identifiers: [
+                  '^com\\.apple\\.ScreenSharing$'
+                ],
+                type: 'frontmost_application_if'
+              }
+            ],
+            from: {
+              key_code: 'up_arrow',
+              modifiers: {
+                mandatory: ['control','command']
+              }
+            },
+            to: [
+              {
+                key_code: 'up_arrow',
+                modifiers: ['command', 'shift', 'option']
+              }
+            ]
+          }
+        ]
+      },
+      {
+        description: 'Map Control + Down Arrow to Control + Shift + Option + Down Arrow',
+        manipulators: [
+          {
+            type: 'basic',
+            conditions: [
+              {
+                bundle_identifiers: [
+                  '^com\\.apple\\.ScreenSharing$'
+                ],
+                type: 'frontmost_application_if'
+              }
+            ],
+            from: {
+              key_code: 'down_arrow',
+              modifiers: {
+                mandatory: ['control','command']
+              }
+            },
+            to: [
+              {
+                key_code: 'down_arrow',
+                modifiers: ['command', 'shift', 'option']
+              }
+            ]
+          }
+        ]
+      }
+    ]
   },
   devices: [REALFORCE, APPLE_INTERNAL_US],
   name: 'Default',
