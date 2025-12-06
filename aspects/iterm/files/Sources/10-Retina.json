@@ -9,28 +9,27 @@
       "HotKey Modifier Flags": 0,
       "HotKey Modifier Activation": 3,
       "HotKey Window Dock Click Action": 0,
-      "HotKey Window Reopens On Activation": false,
+      "HotKey Window Reopens On Activation": true,
       "HotKey Activated By Modifier": true,
-      "HotKey Window Floats": true,
+      "HotKey Window Floats": false,
       "HotKey Key Code": 0,
-      "Window Type": 2,
+      "Window Type": 9,
       "HotKey Alternate Shortcuts": [
       ],
       "HotKey Window Animates": true,
-      "HotKey Window AutoHides": true,
+      "HotKey Window AutoHides": false,
       "HotKey Characters Ignoring Modifiers": "",
       "HotKey Characters": "",
+      "Columns": 200,
+      "Rows": 50,
       "Hotkey": "⌘⌘",
-      "HotKey Window Type": {
-        "Width": "100%",
-        "Height": "50%",
-        "Position": "Top"
-      },
       "Custom Command": "Yes",
       "Command": "zsh -ic tmux",
       "Only The Default BG Color Uses Transparency" : false,
       "Option Key Sends" : 2,
-      "Transparency" : 0.1
+      "Transparency" : 0.1,
+      "Blur" : 1,
+      "Blur Radius": 100
    }
   ]
 }
